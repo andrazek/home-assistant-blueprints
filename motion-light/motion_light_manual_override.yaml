@@ -1,0 +1,241 @@
+blueprint:
+  name: Motion-Activated Light with Manual Override
+  domain: automation
+  homeassistant:
+    min_version: "2025.4.0"
+  description: |
+    Motion switches on an unlit light or relay. Only a light switched on by
+    this automation is switched off after the area clears.
+
+    **Keep it on:** switch it on yourself. If already on from motion, switch
+    OFF then ON so Home Assistant sees both changes. Switch OFF to release it.
+    An external ON while already on cannot be detected from state alone.
+
+    Use a dedicated Toggle (initially off) and Timer (restore enabled) per
+    automation. Disable older motion rules for the same light. No context
+    IDs or device-specific events are required.
+    [Setup and troubleshooting](https://github.com/andrazek/home-assistant-blueprints/tree/main/motion-light)
+  input:
+    motion_sensor_group:
+      name: Motion sensor or binary sensor group
+      description: For several sensors use a binary sensor group with All entities disabled.
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+    target_light:
+      name: Light or switch
+      description: Select the single light or relay whose changes Home Assistant can observe.
+      selector:
+        entity:
+          filter:
+            - domain: light
+            - domain: switch
+    motion_controlled:
+      name: Motion controlled (Toggle helper)
+      description: Dedicated input_boolean. Start OFF. ON means this automation may switch the light off.
+      selector:
+        entity:
+          filter:
+            - domain: input_boolean
+    off_timer:
+      name: Switch-off timer (Timer helper)
+      description: Dedicated timer. Enable Restore. The automation supplies the duration.
+      selector:
+        entity:
+          filter:
+            - domain: timer
+    off_delay:
+      name: Delay after motion clears
+      default: 300
+      selector:
+        number:
+          min: 1
+          max: 3600
+          step: 1
+          unit_of_measurement: s
+          mode: box
+    illuminance_sensor:
+      name: Illuminance sensor (optional)
+      description: Leave empty to allow motion at any light level. Missing lux readings block automatic ON only.
+      default: []
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: illuminance
+    lux_threshold:
+      name: Turn on below this illuminance
+      description: Only used when an illuminance sensor is selected.
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 10000
+          step: 1
+          unit_of_measurement: lx
+          mode: box
+
+# Keep state changes ordered. The timer runs independently of this queue.
+mode: queued
+max: 25
+max_exceeded: warning
+
+variables:
+  pir: !input motion_sensor_group
+  lamp: !input target_light
+  owned: !input motion_controlled
+  countdown: !input off_timer
+  delay_s: !input off_delay
+  lux: !input illuminance_sensor
+  threshold: !input lux_threshold
+
+triggers:
+  - trigger: state
+    entity_id: !input motion_sensor_group
+    from: "off"
+    to: "on"
+    id: motion
+  - trigger: state
+    entity_id: !input motion_sensor_group
+    to: "off"
+    id: clear
+  - trigger: state
+    entity_id: !input motion_sensor_group
+    to:
+      - "unknown"
+      - "unavailable"
+    id: uncertain
+  - trigger: state
+    entity_id: !input target_light
+    to: "off"
+    id: lamp_off
+  - trigger: state
+    entity_id: !input target_light
+    to: "on"
+    id: lamp_on
+  - trigger: event
+    event_type: timer.finished
+    event_data:
+      entity_id: !input off_timer
+    id: elapsed
+  - trigger: homeassistant
+    event: start
+    id: startup
+  - trigger: event
+    event_type: automation_reloaded
+    id: recover
+  - trigger: state
+    entity_id: !input motion_controlled
+    to: "on"
+    for:
+      seconds: 30
+    id: recover
+  # Cover missed expirations, failed commands and member recovery that
+  # leaves the group's overall state unchanged.
+  - trigger: time_pattern
+    minutes: "/1"
+    id: recover
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger is defined and trigger.id is defined and
+         (trigger.id != 'recover' or is_state(owned, 'on') or
+          states(countdown) in ['active', 'paused']) }}
+
+actions:
+  # Evaluate live values as each queued run begins. An OFF report always
+  # releases ownership, even if a quick ON has already reached HA.
+  - variables:
+      all_clear: >-
+        {% set members = state_attr(pir, 'entity_id') %}
+        {% set ns = namespace(ok=is_state(pir, 'off')) %}
+        {% if members is not none %}
+          {% if not members %}{% set ns.ok = false %}{% endif %}
+          {% for member in members %}
+            {% if not is_state(member, 'off') %}{% set ns.ok = false %}{% endif %}
+          {% endfor %}
+        {% endif %}
+        {{ ns.ok }}
+  - choose:
+      - alias: Release on any observed OFF, or clean up an unconfirmed ON
+        conditions: >-
+          {{ trigger.id == 'lamp_off' or
+             (trigger.id in ['startup', 'recover'] and is_state(lamp, 'off')
+              and is_state(owned, 'on')
+              and as_timestamp(now()) - as_timestamp(states[owned].last_changed) >= 30) }}
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input motion_controlled
+          - if: "{{ states(countdown) in ['active', 'paused'] }}"
+            then:
+              - action: timer.cancel
+                target:
+                  entity_id: !input off_timer
+
+      - alias: A fresh motion edge may claim only a light that is still off
+        conditions: "{{ trigger.id == 'motion' }}"
+        sequence:
+          - if: "{{ states(countdown) in ['active', 'paused'] }}"
+            then:
+              - action: timer.cancel
+                target:
+                  entity_id: !input off_timer
+          - condition: template
+            value_template: >-
+              {{ is_state(pir, 'on') and is_state(lamp, 'off')
+                 and is_state(owned, 'off') and is_state(countdown, 'idle')
+                 and states[lamp].last_changed <= trigger.to_state.last_changed
+                 and (not lux or (is_number(states(lux)) and
+                      states(lux) | float(0) < threshold | float(0))) }}
+          - action: input_boolean.turn_on
+            target:
+              entity_id: !input motion_controlled
+          - if: "{{ is_state(owned, 'on') and is_state(lamp, 'off') and is_state(pir, 'on') }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: !input target_light
+            else:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input motion_controlled
+
+      - alias: Cancel a stale countdown on activity, lost readings or released control
+        conditions: "{{ not all_clear or not is_state(owned, 'on') or trigger.id == 'uncertain' }}"
+        sequence:
+          - if: "{{ states(countdown) in ['active', 'paused'] }}"
+            then:
+              - action: timer.cancel
+                target:
+                  entity_id: !input off_timer
+
+      - alias: Only an expired timer for the current automatic session may turn off the light
+        conditions: "{{ trigger.id == 'elapsed' }}"
+        sequence:
+          - condition: template
+            value_template: >-
+              {{ is_state(countdown, 'idle') and is_state(owned, 'on') and
+                 is_state(lamp, 'on') and is_state(pir, 'off') and
+                 states[lamp].last_changed <= trigger.event.time_fired and
+                 states[owned].last_changed <= trigger.event.time_fired and
+                 states[pir].last_changed <= trigger.event.time_fired }}
+          - action: homeassistant.turn_off
+            target:
+              entity_id: !input target_light
+
+      - alias: Start a delay on clear, late ON confirmation or recovery
+        conditions: >-
+          {{ trigger.id in ['clear', 'recover', 'startup', 'lamp_on']
+             and is_state(lamp, 'on') and is_state(owned, 'on')
+             and (is_state(countdown, 'idle') or is_state(countdown, 'paused')
+                  or (trigger.id == 'clear' and trigger.from_state is not none
+                      and trigger.from_state.state == 'on')) }}
+        sequence:
+          - action: timer.start
+            target:
+              entity_id: !input off_timer
+            data:
+              duration: "{{ delay_s | int }}"
