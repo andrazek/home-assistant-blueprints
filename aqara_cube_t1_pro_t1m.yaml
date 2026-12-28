@@ -1,0 +1,522 @@
+blueprint:
+  name: Aqara Cube T1 Pro + T1M • Six faces (Zigbee2MQTT)
+  domain: automation
+  homeassistant:
+    min_version: "2025.4.0"
+  description: |
+    **Create one automation per room.** Use a different MQTT topic and Text helper
+    for each cube. Disable any other automation listening for the same controls.
+
+    Put the Cube T1 Pro in **Action mode**. Use the main JSON topic, without
+    `/action`. Choose both light entities from the same T1M. For faces 4–5,
+    install [Aqara Advanced Lighting](https://github.com/absent42/Aqara-Advanced-Lighting)
+    and configure that ring. Adaptive Lighting is optional per room.
+
+    **Shake** toggles the room and keeps the selected face. **Flip** selects
+    the dimmer without changing the preset. **Twist** right to brighten or
+    left to dim, down to 1%. **Double-knock** on 1–2 toggles the white centre,
+    on 3–5 the ring. A knock on 6 leaves the lights unchanged.
+
+    **Slide** to choose a preset. 1 Sun and 2 Book control white only.
+    3 Paint, 4 Rainbow and 5 Magic select 8 colours, 12 patterns and up to
+    13 effects on the ring. 6 Moon sets both levels by local time.
+    Twisting on 6 adjusts both from the brighter lit channel.
+  input:
+    pairing:
+      name: Room and devices
+      icon: mdi:cube-outline
+      input:
+        cube_topic:
+          name: Cube MQTT topic
+          description: "Exact Zigbee2MQTT topic, e.g. zigbee2mqtt/MyCube. Case matters. No wildcards or /action suffix."
+          selector:
+            text: {}
+        white_light:
+          name: T1M white centre
+          description: Select the adjustable white light.
+          selector:
+            entity:
+              filter:
+                - domain: light
+        ring_light:
+          name: T1M RGB ring
+          description: Select the separate colour light on the same T1M.
+          selector:
+            entity:
+              filter:
+                - domain: light
+        memory_helper:
+          name: Text helper for this cube
+          description: >-
+            Settings → Devices & services → Helpers → Create helper → Text.
+            Set minimum length to 0 and maximum to 100 or more. Leave the initial
+            value empty. Never share this helper between rooms. Existing v4/v5
+            helpers keep their saved face, levels and preset positions.
+          selector:
+            entity:
+              filter:
+                - domain: input_text
+        cube_side:
+          name: Cube side sensor (optional)
+          description: >-
+            Select this cube's numeric Side sensor to help recover a missed flip.
+            Leave empty if unavailable. Slides, knocks and flips still select the face.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+    behaviour:
+      name: Power, dimming and colours
+      icon: mdi:brightness-6
+      collapsed: true
+      input:
+        shake_white:
+          name: White brightness on shake
+          default: 65
+          selector:
+            number: {min: 1, max: 100, step: 1, unit_of_measurement: "%"}
+        shake_ring:
+          name: Ring brightness on shake
+          default: 20
+          selector:
+            number: {min: 1, max: 100, step: 1, unit_of_measurement: "%"}
+        twist_step:
+          name: Brightness change per quarter turn
+          description: Percentage points per 90 degrees. A lower value gives finer control.
+          default: 20
+          selector:
+            number: {min: 1, max: 30, step: 1, unit_of_measurement: "%"}
+        shuffle_colours:
+          name: Shuffle Paint colours
+          description: Use every colour once per round. Disable for a fixed order.
+          default: true
+          selector:
+            boolean: {}
+        include_alert:
+          name: Include the rapid red Alert effect
+          description: Disable to keep Magic to 12 effects and skip the last rapid red preset.
+          default: true
+          selector:
+            boolean: {}
+    centre:
+      name: Sun and Book
+      icon: mdi:weather-sunny
+      collapsed: true
+      input:
+        use_adaptive:
+          name: Use Adaptive Lighting for the white centre
+          description: >-
+            Enable when exactly one active Adaptive Lighting profile manages this
+            white light. Keep the ring outside the profile. For sun-based colour
+            with manual dimming use Adapt Color on, Adapt Brightness off, take_over_control
+            on, pause_changed, adapt_only_on_bare_turn_on on and only_once off.
+            Disable here if this room has no Adaptive Lighting. Sun will then use
+            the fixed temperature below. This switch does not reconfigure the integration.
+          default: true
+          selector:
+            boolean: {}
+        sun_kelvin:
+          name: Fixed Sun temperature when Adaptive Lighting is disabled
+          default: 4200
+          selector:
+            number: {min: 2700, max: 6500, step: 100, unit_of_measurement: K}
+        book_kelvin:
+          name: Book temperature
+          default: 2900
+          selector:
+            number: {min: 2700, max: 6500, step: 100, unit_of_measurement: K}
+    moon:
+      name: Moon
+      description: >-
+        Applies only on a slide with 6 up. Times use Home Assistant local time.
+        The start hour is included and the end hour is excluded. Equal hours
+        disable the morning window. A window may span midnight.
+      icon: mdi:weather-night
+      collapsed: true
+      input:
+        start_hour:
+          name: Morning starts at hour
+          default: 6
+          selector:
+            number: {min: 0, max: 23, step: 1, mode: box}
+        end_hour:
+          name: Morning ends at hour
+          default: 12
+          selector:
+            number: {min: 0, max: 23, step: 1, mode: box}
+        moon_morning:
+          name: Both lights during morning
+          default: 50
+          selector:
+            number: {min: 1, max: 100, step: 1, unit_of_measurement: "%"}
+        moon_night:
+          name: Both lights at other times
+          default: 1
+          selector:
+            number: {min: 1, max: 100, step: 1, unit_of_measurement: "%"}
+
+mode: queued
+max: 20
+triggers:
+  - trigger: mqtt
+    topic: !input cube_topic
+
+variables:
+  paired_topic: !input cube_topic
+  white: !input white_light
+  ring: !input ring_light
+  memory: !input memory_helper
+  side_sensor: !input cube_side
+  white_setting: !input shake_white
+  ring_setting: !input shake_ring
+  shake_white_pct: "{{ white_setting | int(65) }}"
+  shake_ring_pct: "{{ ring_setting | int(20) }}"
+  quarter_turn_pct: !input twist_step
+  shuffle_paint: !input shuffle_colours
+  allow_alert: !input include_alert
+  use_al: !input use_adaptive
+  sun_temp: !input sun_kelvin
+  book_temp: !input book_kelvin
+  morning_start: !input start_hour
+  morning_end: !input end_hour
+  morning_pct: !input moon_morning
+  night_pct: !input moon_night
+  slide_guard_ms: 350
+  tap_guard_ms: 650
+  # The eight colours and the order of effects are editable.
+  paint:
+    - [255, 0, 130]
+    - [255, 0, 0]
+    - [255, 95, 0]
+    - [255, 218, 0]
+    - [0, 255, 32]
+    - [0, 238, 215]
+    - [0, 45, 255]
+    - [150, 0, 255]
+  # Aqara Advanced Lighting 1.3.7 T1M preset IDs. Alert is a rapid red effect.
+  all_effects:
+    - t1m_galaxy
+    - t1m_daydream
+    - t1m_little_fluffy_clouds
+    - t1m_sunset
+    - t1m_dinner
+    - t1m_autumn
+    - t1m_tangerine_dream
+    - t1m_holiday
+    - t1m_meteor
+    - t1m_party
+    - t1m_ride_the_lightning
+    - t1m_warehouse
+    - t1m_alert
+  magic: "{{ all_effects if allow_alert else all_effects[:-1] }}"
+  # Time in hundredths of a second keeps the helper under 100 characters.
+  # Capture the side sensor at trigger time, never from a later queued gesture.
+  t: "{{ (as_timestamp(now()) * 100) | int }}"
+  local_hour: "{{ now().hour }}"
+  msg: "{{ trigger.payload_json | default({}) if trigger is defined else {} }}"
+  gesture: "{{ msg.action | default('') }}"
+  reported: "{{ msg.side | default(0) | int(0) }}"
+  angle: "{{ msg.action_angle | default(msg.angle | default(0)) | float(0) | abs }}"
+  sensed: "{{ (states(side_sensor) | int(0)) if side_sensor else 0 }}"
+  sensed_at: >-
+    {{ (as_timestamp(states[side_sensor].last_changed, 0) * 100) | int
+       if sensed in [1, 2, 3, 4, 5, 6] else 0 }}
+  turning: "{{ gesture in ['rotate_left', 'rotate_right'] }}"
+  valid_face: "{{ reported in [1, 2, 3, 4, 5, 6] }}"
+conditions:
+  # Reject wildcard matches and manual invocations with no MQTT event.
+  - condition: template
+    value_template: "{{ trigger is defined and trigger.topic | default('') == paired_topic }}"
+  - condition: template
+    value_template: >-
+      {{ gesture == 'shake'
+         or (gesture in ['tap', 'slide', 'flip90', 'flip180'] and valid_face)
+         or (turning and 4 <= angle <= 360) }}
+actions:
+  - alias: Reject a single light selected for both channels
+    if: "{{ white == ring }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          notification_id: "cube_channels_{{ memory | replace('.', '_') }}"
+          title: "Check the T1M pairing for {{ paired_topic }}"
+          message: "Select two different lights. Both channels currently point to {{ white }}."
+      - stop: White centre and RGB ring are the same entity
+  - alias: Explain a missing helper instead of silently repeating the first preset
+    if: "{{ (state_attr(memory, 'max') | int(0)) < 100 or is_state(memory, 'unavailable') }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          notification_id: "cube_memory_{{ memory | replace('.', '_') }}"
+          title: "Check the Text helper for {{ paired_topic }}"
+          message: >-
+            Check {{ memory }} under Settings > Devices and services > Helpers.
+            Use a Text helper with a maximum length of at least 100.
+            Check the entity ID in the automation. Then try the gesture again.
+      - stop: Cube memory is missing, unavailable or too short
+  # Keep v4 helper format and preset progress across upgrades.
+  # v4 | face | last paint | pattern | effect | shake time | signed white % |
+  # white time | signed ring % | ring time | face time | source | remaining colours
+  # The sign remembers whether each channel is off. v3 data starts a fresh cycle.
+  - variables:
+      raw: "{{ states(memory) }}"
+      m: >-
+        {{ raw.split('|') if raw.startswith('v4|') and (raw.split('|') | length) == 13
+           else ['v4', 0, -1, 0, 0, 0, -50, 0, -35, 0, 0, 'x', 'b'] }}
+      previous_face: "{{ m[1] | int(0) }}"
+      colour_i: "{{ m[2] | int(-1) }}"
+      pattern_i: "{{ (m[3] | int(0)) % 12 }}"
+      effect_i: "{{ (m[4] | int(0)) % (magic | length) }}"
+      last_shake: "{{ m[5] | int(0) }}"
+      last_w: "{{ m[6] | int(-50) }}"
+      wt: "{{ m[7] | int(0) }}"
+      last_r: "{{ m[8] | int(-35) }}"
+      rt: "{{ m[9] | int(0) }}"
+      face_at: "{{ m[10] | int(0) }}"
+      source: "{{ m[11] }}"
+      bag: "{{ m[12] }}"
+      # Only slide, tap and flips provide an authoritative side in Action mode.
+      # On rotation, ignore cached MQTT side. A newer sensor CHANGE can recover
+      # a side event missed by this automation. Fall back to white only if there is no history.
+      direct: "{{ gesture in ['slide', 'tap', 'flip90', 'flip180'] and valid_face }}"
+      recovered: >-
+        {{ turning and face_at > 0
+           and sensed in [1, 2, 3, 4, 5, 6] and sensed != previous_face
+           and face_at + 25 < sensed_at <= t }}
+      face: >-
+        {{ reported if direct else sensed if recovered
+           else previous_face if previous_face in [1, 2, 3, 4, 5, 6]
+           else 1 if gesture == 'shake' or turning else 0 }}
+      duplicate: >-
+        {{ direct and reported == previous_face and
+           ((gesture == 'slide' and source == 's' and 0 <= (t - face_at) * 10 < slide_guard_ms)
+            or (gesture == 'tap' and source == 'k' and 0 <= (t - face_at) * 10 < tap_guard_ms)) }}
+      # Use the requested level during quick turns, then follow HA again.
+      # Never treat a stale brightness attribute from an off lamp as a lit level.
+      w_pct: "{{ [100, [1, ((state_attr(white, 'brightness') | int(3)) * 100 / 255) | round(0) | int] | max] | min }}"
+      r_pct: "{{ [100, [1, ((state_attr(ring, 'brightness') | int(3)) * 100 / 255) | round(0) | int] | max] | min }}"
+      w: >-
+        {{ last_w if 0 <= t - wt < 75 else w_pct if is_state(white, 'on')
+           else -(last_w | abs) }}
+      r: >-
+        {{ last_r if 0 <= t - rt < 75 else r_pct if is_state(ring, 'on')
+           else -(last_r | abs) }}
+  - if: "{{ duplicate }}"
+    then:
+      - stop: Ignore duplicate reports of the same gesture
+  # Shake does not supply a new side. Keep the selected channel and relax
+  # the slide/knock duplicate guard. No known face means white by default.
+  - variables:
+      face_at: "{{ t if direct or gesture == 'shake' else sensed_at if recovered else face_at }}"
+      source: >-
+        {{ 's' if gesture == 'slide' else 'k' if gesture == 'tap'
+           else 'f' if direct else 'h' if gesture == 'shake' else 'a' if recovered else source }}
+  - choose:
+      - alias: Shake toggles the room
+        conditions: "{{ gesture == 'shake' and t - last_shake >= 60 }}"
+        sequence:
+          - variables:
+              last_shake: "{{ t }}"
+          - if: "{{ w > 0 or r > 0 }}"
+            then:
+              - action: light.turn_off
+                target:
+                  entity_id: "{{ [white, ring] }}"
+              - variables:
+                  w: "{{ -(w | abs) }}"
+                  r: "{{ -(r | abs) }}"
+                  wt: "{{ t }}"
+                  rt: "{{ t }}"
+            else:
+              - if: "{{ is_state(white, 'off') and is_state(ring, 'off') }}"
+                then:
+                  - action: light.turn_on
+                    target:
+                      entity_id: "{{ white }}"
+                    data:
+                      brightness_pct: "{{ shake_white_pct }}"
+                  - action: light.turn_on
+                    target:
+                      entity_id: "{{ ring }}"
+                    data:
+                      brightness_pct: "{{ shake_ring_pct }}"
+                      rgb_color: [255, 155, 80]
+                  - variables:
+                      w: "{{ shake_white_pct }}"
+                      r: "{{ shake_ring_pct }}"
+                      wt: "{{ t }}"
+                      rt: "{{ t }}"
+      - alias: Double-knock toggles one channel. Moon knocks do nothing
+        conditions: "{{ gesture == 'tap' and face in [1, 2, 3, 4, 5] }}"
+        sequence:
+          - variables:
+              is_white: "{{ face in [1, 2] }}"
+              channel: "{{ white if is_white else ring }}"
+              current_pct: "{{ w if is_white else r }}"
+          - if: "{{ states(channel) in ['on', 'off'] }}"
+            then:
+              - if: "{{ current_pct > 0 }}"
+                then:
+                  - action: light.turn_off
+                    target:
+                      entity_id: "{{ channel }}"
+                else:
+                  - action: light.turn_on
+                    target:
+                      entity_id: "{{ channel }}"
+                    data:
+                      brightness_pct: "{{ [100, [1, current_pct | abs] | max] | min }}"
+              - variables:
+                  w: "{{ -w if is_white else w }}"
+                  wt: "{{ t if is_white else wt }}"
+                  r: "{{ r if is_white else -r }}"
+                  rt: "{{ rt if is_white else t }}"
+      - alias: Dim the selected channel or match both from the brighter one
+        conditions: "{{ turning and face in [1, 2, 3, 4, 5, 6] }}"
+        sequence:
+          - variables:
+              base: "{{ w if face in [1, 2] else r if face in [3, 4, 5] else [w, r] | max }}"
+              change: "{{ [30, [1, (angle * quarter_turn_pct / 90) | round(0) | int] | max] | min }}"
+              delta: "{{ change if gesture == 'rotate_right' else -change }}"
+              level: "{{ [100, [1, base + delta] | max] | min }}"
+              targets: "{{ [white] if face in [1, 2] else [ring] if face in [3, 4, 5] else [white, ring] }}"
+          - if: "{{ base > 0 and (level != base or (face == 6 and w != r)) }}"
+            then:
+              - action: light.turn_on
+                target:
+                  entity_id: "{{ targets }}"
+                data:
+                  brightness_pct: "{{ level }}"
+              - variables:
+                  w: "{{ level if white in targets else w }}"
+                  wt: "{{ t if white in targets else wt }}"
+                  r: "{{ level if ring in targets else r }}"
+                  rt: "{{ t if ring in targets else rt }}"
+      - alias: Sun restores the adaptive temperature even when Book is already on
+        conditions: "{{ gesture == 'slide' and face == 1 }}"
+        sequence:
+          - if: "{{ use_al }}"
+            then:
+              - action: adaptive_lighting.set_manual_control
+                data:
+                  lights: "{{ [white] }}"
+                  manual_control: false
+              - action: light.turn_on
+                target:
+                  entity_id: "{{ white }}"
+                data:
+                  brightness_pct: 100
+              - action: adaptive_lighting.apply
+                data:
+                  lights: "{{ [white] }}"
+                  adapt_color: true
+                  adapt_brightness: false
+                  turn_on_lights: true
+                  transition: 0
+            else:
+              - action: light.turn_on
+                target:
+                  entity_id: "{{ white }}"
+                data:
+                  brightness_pct: 100
+                  color_temp_kelvin: "{{ sun_temp | int(4200) }}"
+          - variables:
+              w: 100
+              wt: "{{ t }}"
+      - alias: Book holds warm white until Sun or power off
+        conditions: "{{ gesture == 'slide' and face == 2 }}"
+        sequence:
+          - action: light.turn_on
+            target:
+              entity_id: "{{ white }}"
+            data:
+              brightness_pct: 100
+              color_temp_kelvin: "{{ book_temp | int(2900) }}"
+          - if: "{{ use_al }}"
+            then:
+              - action: adaptive_lighting.set_manual_control
+                data:
+                  lights: "{{ [white] }}"
+                  manual_control: true
+          - variables:
+              w: 100
+              wt: "{{ t }}"
+      - alias: Paint picks one of eight colours without replacement
+        conditions: "{{ gesture == 'slide' and face == 3 }}"
+        sequence:
+          - variables:
+              r: "{{ r if r > 0 else 60 }}"
+              rt: "{{ t }}"
+              # The prefix preserves leading zeroes when HA renders the string.
+              pool: "{{ bag if (bag | length) > 1 else 'b01234567' }}"
+              choices: "{{ pool[1:] | list | reject('equalto', colour_i | string) | list }}"
+              picked: "{{ (choices | random | int) if shuffle_paint else (colour_i + 1) % 8 }}"
+              bag: "{{ pool | replace(picked | string, '') if shuffle_paint else 'b' }}"
+              colour_i: "{{ picked }}"
+          - action: light.turn_on
+            target:
+              entity_id: "{{ ring }}"
+            data:
+              rgb_color: "{{ paint[colour_i] }}"
+              brightness_pct: "{{ r }}"
+      - alias: Rainbow selects one of the twelve static T1M patterns
+        conditions: "{{ gesture == 'slide' and face == 4 }}"
+        sequence:
+          - variables:
+              r: "{{ r if r > 0 else 60 }}"
+              rt: "{{ t }}"
+          - action: aqara_advanced_lighting.set_segment_pattern
+            target:
+              entity_id: "{{ ring }}"
+            data:
+              preset: "{{ 'segment_' ~ (pattern_i + 1) }}"
+              brightness: "{{ r }}"
+              turn_on: true
+          - variables:
+              pattern_i: "{{ (pattern_i + 1) % 12 }}"
+      - alias: Magic selects one of the T1M dynamic effect presets
+        conditions: "{{ gesture == 'slide' and face == 5 }}"
+        sequence:
+          - variables:
+              r: "{{ r if r > 0 else 35 }}"
+              rt: "{{ t }}"
+          - action: aqara_advanced_lighting.set_dynamic_effect
+            target:
+              entity_id: "{{ ring }}"
+            data:
+              preset: "{{ magic[effect_i] }}"
+              brightness: "{{ r }}"
+              turn_on: true
+          - variables:
+              effect_i: "{{ (effect_i + 1) % (magic | length) }}"
+      - alias: Moon uses local time and changes brightness only
+        conditions: "{{ gesture == 'slide' and face == 6 }}"
+        sequence:
+          - variables:
+              morning: >-
+                {{ morning_start <= local_hour < morning_end if morning_start <= morning_end
+                   else local_hour >= morning_start or local_hour < morning_end }}
+              level: "{{ (morning_pct if morning else night_pct) | int(1) }}"
+          - action: light.turn_on
+            target:
+              entity_id: "{{ [white, ring] }}"
+            data:
+              brightness_pct: "{{ level }}"
+          - variables:
+              w: "{{ level }}"
+              r: "{{ level }}"
+              wt: "{{ t }}"
+              rt: "{{ t }}"
+  # No repeated helper writes for a duplicate slide or an unchanged orientation.
+  - variables:
+      updated: >-
+        {{ ['v4', face, colour_i, pattern_i, effect_i, last_shake,
+            w, wt, r, rt, face_at, source, bag] | join('|') }}
+  - if: "{{ updated != raw }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: "{{ memory }}"
+        data:
+          value: "{{ updated }}"
