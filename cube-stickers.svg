@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120mm" height="80mm" viewBox="0 0 1200 800" role="img" aria-labelledby="title description">
+  <title id="title">Six face stickers for the Aqara Cube T1 Pro</title>
+  <desc id="description">Top row, left to right: 1 Sun, 2 Book, 3 Paint. Bottom row: 4 Rainbow, 5 Magic, 6 Moon. Each circle is 36 mm across at actual size.</desc>
+  <rect width="1200" height="800" fill="#fff"/>
+  <g stroke="#071d3b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <g id="sun" transform="translate(200 200) scale(1.44) translate(-128 -128)">
+      <title>1 · Sun</title>
+      <circle cx="128" cy="128" r="124.25" fill="white" stroke="#92a9b8" stroke-width="1.5"/>
+      <circle cx="128" cy="128" r="117" fill="#fff3ce" stroke="none"/>
+      <g fill="#ff810a" stroke="none">
+        <rect x="118" y="21" width="20" height="38" rx="10" transform="rotate(0 128 128)"/>
+        <rect x="118" y="21" width="20" height="38" rx="10" transform="rotate(36 128 128)"/>
+        <rect x="118" y="21" width="20" height="38" rx="10" transform="rotate(72 128 128)"/>
+        <rect x="118" y="21" width="20" height="38" rx="10" transform="rotate(108 128 128)"/>
+        <rect x="118" y="21" width="20" height="38" rx="10" transform="rotate(144 128 128)"/>
+        <rect x="118" y="21" width="20" height="38" rx="10" transform="rotate(180 128 128)"/>
+        <rect x="118" y="21" width="20" height="38" rx="10" transform="rotate(216 128 128)"/>
+        <rect x="118" y="21" width="20" height="38" rx="10" transform="rotate(252 128 128)"/>
+        <rect x="118" y="21" width="20" height="38" rx="10" transform="rotate(288 128 128)"/>
+        <rect x="118" y="21" width="20" height="38" rx="10" transform="rotate(324 128 128)"/>
+      </g>
+      <g stroke="#3b1a09">
+        <circle cx="128" cy="128" r="61" fill="#ffce27"/>
+        <path d="M88 125 C90 112 106 111 109 124 M147 124 C149 111 166 112 168 124 M116 139 C121 149 135 149 141 139" fill="none" stroke-width="5.6"/>
+        <g fill="#ff6574" stroke="none"><circle cx="87" cy="141" r="9"/><circle cx="169" cy="141" r="9"/></g>
+      </g>
+    </g>
+    <g id="book" transform="translate(600 200) scale(1.44) translate(-128 -128)">
+      <title>2 · Book</title>
+      <circle cx="128" cy="128" r="124.25" fill="white" stroke="#92a9b8" stroke-width="1.5"/>
+      <circle cx="128" cy="128" r="117" fill="#bffbdd" stroke="none"/>
+      <path d="M56 77 L61 57 Q109 59 128 105 Q147 59 195 57 L200 77 L200 115 L56 115Z" fill="#fff4d5"/>
+      <path d="M43 92 L49 70 Q108 73 128 110 Q148 73 207 70 L213 92 L213 122 L43 122Z" fill="#fff8e2"/>
+      <path d="M30 105 L36 83 Q103 90 128 111 Q153 90 220 83 L226 105" fill="#fff6d8"/>
+      <path d="M25 96 Q86 102 114 117 Q128 128 142 117 Q170 102 231 96 L212 189 Q163 195 141 206 Q128 215 115 206 Q93 195 44 189Z" fill="#1bc2d2"/>
+      <path d="M29 101 Q83 107 110 120 M146 120 Q171 108 227 101" stroke="#6ce2eb" stroke-width="4" fill="none"/>
+      <path d="M114 117 Q128 128 142 117 L141 206 Q128 215 115 206Z" fill="#109fda"/>
+      <path d="M118 137 Q128 142 138 137" stroke="#0074b6" fill="none"/>
+      <path d="M165 106 Q180 102 196 100 L196 156 L181 144 L166 157 L166 112Z" fill="#ff609d"/>
+    </g>
+    <g id="paint" transform="translate(1000 200) scale(1.44) translate(-128 -128)">
+      <title>3 · Paint</title>
+      <circle cx="128" cy="128" r="124.25" fill="white" stroke="#92a9b8" stroke-width="1.5"/>
+      <circle cx="128" cy="128" r="117" fill="#ffdae1" stroke="none"/>
+      <path d="M174 103 C188 74 156 43 112 50 C52 57 16 112 30 159 C48 225 124 228 162 198 C202 168 205 142 178 126 Q166 119 174 103Z" fill="#ff9d81"/>
+      <ellipse cx="141" cy="139" rx="17" ry="15" fill="#ffdae1"/>
+      <g stroke-width="4">
+        <path d="M66 103 C55 91 73 65 93 76 C109 85 105 102 93 104 Q73 110 66 103Z" fill="#ff2329" stroke="#a30b13"/>
+        <path d="M119 88 C110 74 131 55 146 66 C164 79 157 100 142 95 Q125 95 119 88Z" fill="#39d532" stroke="#138212"/>
+        <path d="M44 145 C33 125 61 105 77 118 C95 135 75 147 61 150 Q48 153 44 145Z" fill="#ffe51a" stroke="#c58905"/>
+        <path d="M60 181 C56 162 82 144 96 157 Q103 165 96 180 C94 197 66 199 60 181Z" fill="#a954cf" stroke="#762783"/>
+        <ellipse cx="126" cy="182" rx="21" ry="16" transform="rotate(-32 126 182)" fill="#139fff" stroke="#0068ad"/>
+        <path d="M70 89 Q74 81 81 81 M125 75 Q130 69 136 70 M48 132 Q51 125 58 122 M67 172 Q70 166 76 164 M114 182 Q116 175 122 173" fill="none" stroke="#fff9ef"/>
+      </g>
+      <path d="M188 104 C175 80 197 75 216 55 C217 72 232 100 209 110Z" fill="#98532d"/>
+      <path d="M189 105 Q200 105 210 112 C202 139 172 215 162 222 Q157 226 155 219 C157 192 179 128 189 105Z" fill="#18a7ef"/>
+      <path d="M189 105 Q200 105 210 112 L203 132 Q191 126 182 126Z" fill="#ffdb12"/>
+    </g>
+    <g id="rainbow" transform="translate(200 600) scale(1.44) translate(-128 -128)">
+      <title>4 · Rainbow</title>
+      <circle cx="128" cy="128" r="124.25" fill="white" stroke="#92a9b8" stroke-width="1.5"/>
+      <circle cx="128" cy="128" r="117" fill="#bce9ff" stroke="none"/>
+      <g fill="none" stroke-linecap="butt">
+        <path d="M30 160 V150 A98 98 0 0 1 226 150 V160" stroke-width="9"/>
+        <path d="M37 160 V150 A91 91 0 0 1 219 150 V160" stroke="#ff383b" stroke-width="13.5"/>
+        <path d="M50 160 V150 A78 78 0 0 1 206 150 V160" stroke="#ff8525" stroke-width="13.5"/>
+        <path d="M63 160 V150 A65 65 0 0 1 193 150 V160" stroke="#ffda21" stroke-width="13.5"/>
+        <path d="M76 160 V150 A52 52 0 0 1 180 150 V160" stroke="#38c849" stroke-width="13.5"/>
+        <path d="M89 160 V150 A39 39 0 0 1 167 150 V160" stroke="#0ab9ee" stroke-width="13.5"/>
+        <path d="M102 160 V150 A26 26 0 0 1 154 150 V160" stroke="#8753e8" stroke-width="13.5"/>
+        <path d="M109 154 V150 A19 19 0 0 1 147 150 V154" stroke-width="5"/>
+      </g>
+      <g fill="#fff">
+        <path d="M42 154 C46 134 74 134 80 154 C125 141 131 197 82 189 Q66 205 49 189 C13 197 13 147 42 154Z"/>
+        <path d="M176 154 C182 134 210 134 214 154 C243 147 243 197 207 189 Q190 205 174 189 C125 197 131 141 176 154Z"/>
+      </g>
+    </g>
+    <g id="magic" transform="translate(600 600) scale(1.44) translate(-128 -128)">
+      <title>5 · Magic</title>
+      <circle cx="128" cy="128" r="124.25" fill="white" stroke="#92a9b8" stroke-width="1.5"/>
+      <circle cx="128" cy="128" r="117" fill="#e8d0ff" stroke="none"/>
+      <g stroke="#ffce0b" stroke-width="8"><path d="M37 87 L51 88 M48 65 L59 74 M66 46 L71 58 M202 101 L214 92 M209 114 L222 113 M106 207 L115 195 M127 215 L127 202 M146 207 L138 195"/></g>
+      <g transform="translate(14 1) scale(.89)">
+      <path d="M118 42 Q128 22 138 42 L151 70 L182 75 Q205 79 188 96 L165 117 L170 149 Q172 171 152 162 L127 149 L99 163 Q80 172 85 148 L90 118 L66 99 Q49 83 71 76 L102 70Z" fill="#ff438c"/>
+      <path d="M76 90 L103 83 M111 78 L121 56" stroke="#ffdeed" stroke-width="6" fill="none"/>
+      </g>
+      <g transform="translate(64 174) rotate(-12) scale(.91)">
+        <path d="M-5 -28 Q0 -40 6 -28 L13 -14 L29 -11 Q41 -9 32 -1 L20 11 L22 26 Q24 38 13 32 L0 24 L-14 32 Q-25 38 -22 26 L-20 11 L-32 0 Q-41 -9 -29 -11 L-13 -14Z" fill="#b360e9"/>
+        <path d="M-22 -5 L-10 -7 L-4 -18" stroke="#fffded" stroke-width="3.5" fill="none"/>
+      </g>
+      <g transform="translate(192 172) rotate(10) scale(.91)">
+        <path d="M-5 -28 Q0 -40 6 -28 L13 -14 L29 -11 Q41 -9 32 -1 L20 11 L22 26 Q24 38 13 32 L0 24 L-14 32 Q-25 38 -22 26 L-20 11 L-32 0 Q-41 -9 -29 -11 L-13 -14Z" fill="#ffd21a"/>
+        <path d="M-22 -5 L-10 -7 L-4 -18" stroke="#fffded" stroke-width="3.5" fill="none"/>
+      </g>
+    </g>
+    <g id="moon" transform="translate(1000 600) scale(1.44) translate(-128 -128)">
+      <title>6 · Moon</title>
+      <circle cx="128" cy="128" r="124.25" fill="white" stroke="#92a9b8" stroke-width="1.5"/>
+      <circle cx="128" cy="128" r="117" fill="#789afa" stroke="none"/>
+      <path d="M168 45 C181 41 166 36 153 35 C91 29 38 75 39 134 C41 196 102 235 162 213 Q204 198 217 162 Q220 152 209 158 C163 178 128 143 126 110 Q123 66 168 45Z" fill="#ffe683"/>
+      <path d="M65 94 Q79 66 107 55" stroke="#fff9d8" stroke-width="7" fill="none"/>
+      <g fill="none" stroke-width="5.7">
+        <path d="M62 134 C68 145 83 143 84 130 M102 123 C107 131 119 130 120 117 M90 149 Q99 157 108 145"/>
+      </g>
+      <g fill="#ff92a0" stroke="none"><ellipse cx="70" cy="158" rx="10" ry="9"/><circle cx="125" cy="139" r="8"/></g>
+    </g>
+  </g>
+</svg>
