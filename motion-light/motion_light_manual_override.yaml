@@ -18,7 +18,7 @@ blueprint:
   input:
     motion_sensor_group:
       name: Motion sensor or binary sensor group
-      description: For several sensors use a binary sensor group with All entities disabled.
+      description: Use a binary sensor group with All entities disabled. The group's OFF state starts the delay even if one member is offline.
       selector:
         entity:
           filter:
@@ -131,8 +131,7 @@ triggers:
     for:
       seconds: 30
     id: recover
-  # Cover missed expirations, failed commands and member recovery that
-  # leaves the group's overall state unchanged.
+  # Cover missed expirations, failed commands and automation reloads.
   - trigger: time_pattern
     minutes: "/1"
     id: recover
@@ -147,17 +146,19 @@ conditions:
 actions:
   # Evaluate live values as each queued run begins. An OFF report always
   # releases ownership, even if a quick ON has already reached HA.
-  - variables:
-      all_clear: >-
-        {% set members = state_attr(pir, 'entity_id') %}
-        {% set ns = namespace(ok=is_state(pir, 'off')) %}
-        {% if members is not none %}
-          {% if not members %}{% set ns.ok = false %}{% endif %}
-          {% for member in members %}
-            {% if not is_state(member, 'off') %}{% set ns.ok = false %}{% endif %}
-          {% endfor %}
-        {% endif %}
-        {{ ns.ok }}
+  - alias: Check the selected sensor or group and record readings for the trace
+    variables:
+      # Use the same entity for the trigger, countdown and expiry. A group
+      # can legitimately be off while one member is unavailable.
+      all_clear: "{{ is_state(pir, 'off') }}"
+      motion_readings: >-
+        {{ pir }}={{ states(pir) }}
+        {%- for member in state_attr(pir, 'entity_id') or [] %}
+        | {{ member }}={{ states(member) }}
+        {%- endfor %}
+      control_readings: >-
+        light={{ states(lamp) }} | motion_controlled={{ states(owned) }}
+        | timer={{ states(countdown) }} | delay={{ delay_s }}s
   - choose:
       - alias: Release on any observed OFF, or clean up an unconfirmed ON
         conditions: >-
